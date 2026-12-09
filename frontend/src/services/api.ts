@@ -38,23 +38,11 @@ export const cleanUrl = (raw?: string | null): string => {
     .replace(/\/api\/?$/, '');
 };
 
-// Dynamically resolve target backend URL with multi-layer fallback:
-// 1. Browser localStorage override (set via UI for instant testing on Vercel)
-// 2. Vite define injection or Vite envPrefix variables (BACKEND_URL, VITE_BACKEND_URL, API_URL, etc.)
-// 3. Fallback to empty string for relative '/api' during local Vite development (proxied to 127.0.0.1:8000)
-export const getResolvedBackendUrl = (): string => {
-  // Layer 1: LocalStorage manual override
-  try {
-    const saved = localStorage.getItem('AICTE_FDR_BACKEND_URL');
-    if (saved) {
-      const clean = cleanUrl(saved);
-      if (clean) return clean;
-    }
-  } catch {
-    // Ignore Storage access restrictions
-  }
-
-  // Layer 2: Vite environment variables (injected during build on Vercel)
+// Dynamically resolve target backend URL:
+// 1. Environment / build-time URL from frontend/.env or hosting env vars (BACKEND_URL, VITE_BACKEND_URL, API_URL, etc.)
+// 2. Browser localStorage override (only when no env URL is configured at build time)
+// 3. Fallback to empty string for relative '/api' (proxied in local Vite dev)
+export const getEnvBackendUrl = (): string => {
   // @ts-ignore
   const injected = typeof __BACKEND_URL__ !== 'undefined' ? __BACKEND_URL__ : '';
   const fromEnv = (
@@ -65,8 +53,33 @@ export const getResolvedBackendUrl = (): string => {
     injected ||
     ''
   );
-
   return cleanUrl(fromEnv);
+};
+
+export const getResolvedBackendUrl = (): string => {
+  // Layer 1: Always prefer configured .env / build-time URL and clear any stale browser override
+  const envUrl = getEnvBackendUrl();
+  if (envUrl) {
+    try {
+      localStorage.removeItem('AICTE_FDR_BACKEND_URL');
+    } catch {
+      // Ignore Storage access restrictions
+    }
+    return envUrl;
+  }
+
+  // Layer 2: LocalStorage manual fallback (only when no .env / build-time URL is set)
+  try {
+    const saved = localStorage.getItem('AICTE_FDR_BACKEND_URL');
+    if (saved) {
+      const clean = cleanUrl(saved);
+      if (clean) return clean;
+    }
+  } catch {
+    // Ignore Storage access restrictions
+  }
+
+  return '';
 };
 
 export const setRuntimeBackendUrl = (url: string): void => {

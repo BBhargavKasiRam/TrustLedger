@@ -55,7 +55,7 @@ export const BackendConnectionAlert: React.FC<BackendConnectionAlertProps> = ({
 
   const handleReset = () => {
     clearRuntimeBackendUrl();
-    setInputUrl('');
+    setInputUrl(getResolvedBackendUrl());
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 2500);
     onRetry();
