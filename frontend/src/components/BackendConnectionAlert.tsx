@@ -14,7 +14,8 @@ import {
   getResolvedBackendUrl, 
   getApiBase, 
   setRuntimeBackendUrl, 
-  clearRuntimeBackendUrl 
+  clearRuntimeBackendUrl,
+  hasRuntimeBackendOverride
 } from '../services/api';
 
 interface BackendConnectionAlertProps {
@@ -38,6 +39,11 @@ export const BackendConnectionAlert: React.FC<BackendConnectionAlertProps> = ({
   const currentBackend = getResolvedBackendUrl();
   const currentApiBase = getApiBase();
   const isCloudTarget = Boolean(currentBackend);
+  const isMixedContent =
+    typeof window !== 'undefined' &&
+    window.location.protocol === 'https:' &&
+    currentBackend.startsWith('http://');
+  const hasOverride = hasRuntimeBackendOverride();
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,13 +83,20 @@ export const BackendConnectionAlert: React.FC<BackendConnectionAlertProps> = ({
               <p className="text-xs text-red-800 mt-0.5 leading-relaxed">
                 {error}
               </p>
-              {isCloudTarget ? (
+              {isMixedContent ? (
                 <p className="text-[11px] text-red-700 mt-1">
-                  ⏳ <strong>Cloud Sleep Notice:</strong> If your backend is hosted on Render (free tier), it spins down after inactivity. Waking it up takes <strong>35–50 seconds</strong>. Please click "Retry Connection".
+                  🔒 <strong>Mixed Content Blocked:</strong> Your frontend is loaded over <code>HTTPS</code>, so the browser blocks calls to an <code>HTTP</code> backend (<code>{currentBackend}</code>). Put HTTPS (e.g. Nginx/Caddy SSL or Cloudflare Tunnel) in front of your VM backend.
+                </p>
+              ) : isCloudTarget ? (
+                <p className="text-[11px] text-red-700 mt-1">
+                  🌐 <strong>Backend Diagnostics:</strong> Verify the FastAPI server is bound to <code>0.0.0.0</code>, the port is open in your VM firewall/security group, and <code>FRONTEND_URL</code> in <code>backend/.env</code> matches <code>{typeof window !== 'undefined' ? window.location.origin : 'this origin'}</code>.
+                  {hasOverride && (
+                    <> A browser <code>localStorage</code> override is currently active — click <strong>Configure Backend URL</strong> → <strong>Reset to Default</strong> to use the build <code>.env</code> value.</>
+                  )}
                 </p>
               ) : (
                 <p className="text-[11px] text-red-700 mt-1">
-                  ⚠️ <strong>Vercel Env Notice:</strong> No cloud BACKEND_URL detected in current build. If you added <code className="bg-red-100 px-1 py-0.5 rounded font-mono font-bold">BACKEND_URL</code> in Vercel settings, you must <strong>Redeploy</strong> in Vercel for it to take effect, or enter it below for immediate connection.
+                  ⚠️ <strong>Environment Notice:</strong> No <code>BACKEND_URL</code> / <code>VITE_BACKEND_URL</code> detected in this build. Configure it in <code>frontend/.env</code> (or hosting Environment Variables) and rebuild/redeploy, or set it temporarily below.
                 </p>
               )}
             </div>
@@ -126,7 +139,7 @@ export const BackendConnectionAlert: React.FC<BackendConnectionAlertProps> = ({
               <div className="flex flex-col md:flex-row gap-3 items-start md:items-center">
                 <div className="flex-1 w-full">
                   <label className="block text-xs font-bold text-gray-700 mb-1">
-                    Direct Backend URL (e.g. Render / Cloud URL):
+                    Direct Backend URL (HTTPS recommended when frontend is on HTTPS):
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
@@ -136,7 +149,7 @@ export const BackendConnectionAlert: React.FC<BackendConnectionAlertProps> = ({
                       type="text"
                       value={inputUrl}
                       onChange={(e) => setInputUrl(e.target.value)}
-                      placeholder="https://aicte-fdr-backend.onrender.com"
+                      placeholder="https://your-backend-domain.com"
                       className="block w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded shadow-xs focus:ring-2 focus:ring-orange-500 focus:border-orange-500 font-mono text-gray-900 bg-white"
                     />
                   </div>
@@ -163,12 +176,11 @@ export const BackendConnectionAlert: React.FC<BackendConnectionAlertProps> = ({
 
               <div className="mt-3 text-[11px] text-gray-600 bg-gray-50 p-2.5 rounded border border-gray-200 space-y-1">
                 <p className="font-semibold text-gray-800">
-                  💡 How to make this permanent on Vercel:
+                  💡 How to make this permanent:
                 </p>
                 <ol className="list-decimal list-inside pl-1 space-y-0.5 text-gray-600">
-                  <li>In Vercel Dashboard, go to your project $\rightarrow$ <strong>Settings</strong> $\rightarrow$ <strong>Environment Variables</strong>.</li>
-                  <li>Add variable name: <code className="bg-gray-200 px-1 py-0.5 rounded font-mono text-gray-800">BACKEND_URL</code> with your backend link (e.g. <code className="bg-gray-200 px-1 py-0.5 rounded font-mono text-gray-800">https://your-backend.onrender.com</code>).</li>
-                  <li><strong>Important:</strong> Go to <strong>Deployments</strong> tab $\rightarrow$ click the three dots (<code className="font-mono">...</code>) on the latest commit $\rightarrow$ click <strong>Redeploy</strong>. Vite inlines environment variables during the build step!</li>
+                  <li>Set <code className="bg-gray-200 px-1 py-0.5 rounded font-mono text-gray-800">BACKEND_URL</code> (or <code className="bg-gray-200 px-1 py-0.5 rounded font-mono text-gray-800">VITE_BACKEND_URL</code>) in <code className="bg-gray-200 px-1 py-0.5 rounded font-mono text-gray-800">frontend/.env</code> or your hosting project&apos;s <strong>Environment Variables</strong>.</li>
+                  <li><strong>Important:</strong> Rebuild or <strong>Redeploy</strong> the frontend after updating environment variables, because Vite inlines them during the build step.</li>
                 </ol>
               </div>
             </form>

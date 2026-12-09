@@ -76,13 +76,19 @@ export const App: React.FC = () => {
       const targetBase = getApiBase();
       const backendUrl = getResolvedBackendUrl();
       const isTimeout = err?.code === 'ECONNABORTED' || err?.message?.includes('timeout');
+      const isMixedContent =
+        typeof window !== 'undefined' &&
+        window.location.protocol === 'https:' &&
+        backendUrl.startsWith('http://');
 
-      if (isTimeout) {
-        setError(`Connection to [${targetBase}] timed out after 60s. If the service is running on Render free tier, it may need another moment to finish spinning up.`);
+      if (isMixedContent) {
+        setError(`Blocked by browser Mixed Content policy: HTTPS frontend (${window.location.origin}) cannot call HTTP backend [${targetBase}]. Serve the backend over HTTPS.`);
+      } else if (isTimeout) {
+        setError(`Connection to [${targetBase}] timed out after 60s. Verify the backend server is running and its port is reachable.`);
       } else if (!backendUrl) {
-        setError(`Unable to reach backend at [${targetBase}]. For local dev, verify FastAPI is running on port 8000. For Vercel, redeploy after configuring BACKEND_URL, or use 'Configure Backend URL' below.`);
+        setError(`Unable to reach backend at [${targetBase}]. Verify FastAPI is running locally or configure BACKEND_URL / VITE_BACKEND_URL and rebuild.`);
       } else {
-        setError(`Backend API at [${targetBase}] returned an error or is waking up (${err?.message || 'Network Error'}).`);
+        setError(`Unable to reach backend API at [${targetBase}] (${err?.message || 'Network Error'}). Check server status, firewall/security group ports, and CORS FRONTEND_URL.`);
       }
     } finally {
       setLoading(false);

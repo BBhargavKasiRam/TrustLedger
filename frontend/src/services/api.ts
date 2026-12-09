@@ -82,6 +82,14 @@ export const setRuntimeBackendUrl = (url: string): void => {
   }
 };
 
+export const hasRuntimeBackendOverride = (): boolean => {
+  try {
+    return Boolean(cleanUrl(localStorage.getItem('AICTE_FDR_BACKEND_URL')));
+  } catch {
+    return false;
+  }
+};
+
 export const clearRuntimeBackendUrl = (): void => {
   try {
     localStorage.removeItem('AICTE_FDR_BACKEND_URL');
@@ -139,7 +147,7 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 60000, // 60s timeout accommodates Render free-tier cold starts
+  timeout: 60000, // 60s timeout accommodates cold starts and slow networks
 });
 
 // Dynamic request interceptor: ensure the latest resolved baseURL is always used
