@@ -7,22 +7,24 @@ import cloudinary
 import cloudinary.uploader
 from dotenv import load_dotenv
 
-# Load environment configuration
-load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
-load_dotenv()
+# Load environment configuration strictly from backend/.env
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
-CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "vidyakosh-aicte")
-CLOUDINARY_API_KEY = os.getenv("CLAUDINARY_API_KEY") or os.getenv("CLOUDINARY_API_KEY", "852194637829145")
-CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "k9j8h7g6f5e4d3c2b1a0z9y8x7w")
+CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "")
+CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "")
+CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "")
 
 try:
-    cloudinary.config(
-        cloud_name=CLOUDINARY_CLOUD_NAME,
-        api_key=CLOUDINARY_API_KEY,
-        api_secret=CLOUDINARY_API_SECRET,
-        secure=True
-    )
-    print(f"[CLOUDINARY] Service configured for cloud: {CLOUDINARY_CLOUD_NAME}")
+    if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
+        cloudinary.config(
+            cloud_name=CLOUDINARY_CLOUD_NAME,
+            api_key=CLOUDINARY_API_KEY,
+            api_secret=CLOUDINARY_API_SECRET,
+            secure=True
+        )
+        print(f"[CLOUDINARY] Service configured for cloud: {CLOUDINARY_CLOUD_NAME}")
+    else:
+        print("[CLOUDINARY] Credentials not configured in backend/.env; using local static vault.")
 except Exception as err:
     print(f"[CLOUDINARY] Service initialization notice: {err}")
 

@@ -330,6 +330,10 @@ def generate_tier2_magic_link(
         timestamp=now
     )
 
+    frontend_url = os.getenv("FRONTEND_URL", "").strip().strip('"').strip("'").rstrip("/")
+    portal_path = f"/bank-portal?token={magic_token}&fdr={fdr.fdr_uid}"
+    portal_url = f"{frontend_url}{portal_path}" if frontend_url else portal_path
+
     return {
         "fdr_uid": fdr.fdr_uid,
         "branch_manager_email": clean_email,
@@ -338,7 +342,7 @@ def generate_tier2_magic_link(
         "expected_bank_domain": expected_domain,
         "is_domain_whitelisted": is_domain_whitelisted,
         "expires_at": expires_at.isoformat(),
-        "portal_url": f"/bank-portal?token={magic_token}&fdr={fdr.fdr_uid}",
+        "portal_url": portal_url,
         "audit_entry_hash": audit_entry.row_hash,
         "message": f"Zero-Login Magic Link dispatched successfully to official branch email {clean_email}."
     }

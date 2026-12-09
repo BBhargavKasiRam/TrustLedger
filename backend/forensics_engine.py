@@ -13,11 +13,9 @@ import numpy as np
 import imagehash
 import dotenv
 
-# Load .env file from current directory, parent directory, and project root
+# Load .env file strictly from backend/.env
 _curr_dir = os.path.dirname(os.path.abspath(__file__))
 dotenv.load_dotenv(os.path.join(_curr_dir, ".env"))
-dotenv.load_dotenv(os.path.join(_curr_dir, "..", ".env"))
-dotenv.load_dotenv()
 
 try:
     from .models import FDRInstrument, Institution, doc_to_institution, doc_to_fdr

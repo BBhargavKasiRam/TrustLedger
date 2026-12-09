@@ -88,7 +88,19 @@ export const clearRuntimeBackendUrl = (): void => {
   } catch {}
 };
 
-// Active BACKEND_URL and API Base
+// Active BACKEND_URL, FRONTEND_URL, and API Base
+export const getResolvedFrontendUrl = (): string => {
+  // @ts-ignore
+  const injected = typeof __FRONTEND_URL__ !== 'undefined' ? __FRONTEND_URL__ : '';
+  const fromEnv =
+    import.meta.env.FRONTEND_URL ||
+    import.meta.env.VITE_FRONTEND_URL ||
+    injected ||
+    (typeof window !== 'undefined' ? window.location.origin : '');
+  return cleanUrl(fromEnv);
+};
+
+export const FRONTEND_URL = getResolvedFrontendUrl();
 export const BACKEND_URL = getResolvedBackendUrl();
 export const getApiBase = (): string => {
   const backend = getResolvedBackendUrl();

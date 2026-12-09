@@ -9,11 +9,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import dotenv
 
-# Load .env configuration
+# Load .env configuration strictly from backend/.env
 _curr_dir = os.path.dirname(os.path.abspath(__file__))
 dotenv.load_dotenv(os.path.join(_curr_dir, ".env"))
-dotenv.load_dotenv(os.path.join(_curr_dir, "..", ".env"))
-dotenv.load_dotenv()
 
 try:
     from .database import (
@@ -154,11 +152,34 @@ app = FastAPI(
     version="2.0.0"
 )
 
-# Enable CORS for frontend Vite dev server (localhost:5173), Vercel deployments, and remote origins
+def _build_allowed_origins() -> List[str]:
+    raw_values = [
+        os.getenv("FRONTEND_URL", ""),
+        os.getenv("CORS_ORIGINS", ""),
+    ]
+    origins: List[str] = []
+    for raw in raw_values:
+        for item in raw.split(","):
+            cleaned = item.strip().strip('"').strip("'").rstrip("/")
+            if cleaned and cleaned not in origins:
+                origins.append(cleaned)
+                if "://127.0.0.1" in cleaned:
+                    alias = cleaned.replace("://127.0.0.1", "://localhost")
+                    if alias not in origins:
+                        origins.append(alias)
+                elif "://localhost" in cleaned:
+                    alias = cleaned.replace("://localhost", "://127.0.0.1")
+                    if alias not in origins:
+                        origins.append(alias)
+    return origins
+
+ALLOWED_ORIGINS = _build_allowed_origins()
+
+# Enable CORS using FRONTEND_URL / CORS_ORIGINS from backend/.env
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_origin_regex=r"^https?:\/\/.*",
+    allow_origins=ALLOWED_ORIGINS if ALLOWED_ORIGINS else ["*"],
+    allow_origin_regex=None if ALLOWED_ORIGINS else r"^https?:\/\/.*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -1265,3 +1286,14 @@ def reset_demo_database():
     seed_database(force=True)
     generate_all_samples()
     return {"message": "MongoDB database reset to clean evaluation seed state with 6 verified audit blocks."}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    from urllib.parse import urlparse
+
+    _backend_url = os.getenv("BACKEND_URL", "").strip().strip('"').strip("'")
+    _parsed = urlparse(_backend_url) if _backend_url else None
+    _host = os.getenv("HOST", "").strip().strip('"').strip("'") or (_parsed.hostname if _parsed and _parsed.hostname else "127.0.0.1")
+    _port_str = os.getenv("PORT", "").strip().strip('"').strip("'") or (str(_parsed.port) if _parsed and _parsed.port else "8000")
+    uvicorn.run(app, host=_host, port=int(_port_str))

@@ -553,6 +553,8 @@ def build_release_status_payload(
 
     noc_payload = None
     if req.gate4_competent_authority_approved and req.noc_certificate_hash:
+        backend_url = os.getenv("BACKEND_URL", "").strip().strip('"').strip("'").rstrip("/")
+        verify_path = f"/api/release/verify-noc/{req.noc_certificate_hash}"
         noc_payload = {
             "reference_number": f"AICTE/REG-BUREAU/NOC/2026/{fdr.fdr_uid.replace('-', '')}",
             "dispatch_date": "2026-10-24",
@@ -593,7 +595,7 @@ def build_release_status_payload(
                 "timestamp": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
             },
             "noc_certificate_hash": req.noc_certificate_hash,
-            "verification_url": f"/api/release/verify-noc/{req.noc_certificate_hash}"
+            "verification_url": f"{backend_url}{verify_path}" if backend_url else verify_path
         }
 
     return {

@@ -6,13 +6,15 @@ import cloudinary
 import cloudinary.uploader
 from dotenv import load_dotenv
 
-# Load environment configuration
-load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
-load_dotenv()
+# Load environment configuration strictly from backend/.env
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
-CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "dsptqi2w3")
-CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY") or os.getenv("CLAUDINARY_API_KEY", "419553366225425")
-CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "AltvUd1yCfxvaLd5Gwn6AjjxMFo")
+CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "")
+CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "")
+CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "")
+
+if not (CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET):
+    raise RuntimeError("Missing CLOUDINARY_* credentials in backend/.env")
 
 cloudinary.config(
     cloud_name=CLOUDINARY_CLOUD_NAME,

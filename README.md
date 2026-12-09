@@ -122,10 +122,24 @@ VidyaKosh addresses the regulatory mandate through six integrated subsystems:
 - **MongoDB**: MongoDB Atlas Cloud cluster or local MongoDB instance
 
 ### 2. Environment Configuration
-Create a `.env` file in the root folder (reference [`.env.example`](./.env.example)):
+Configure separate `.env` files inside `backend/` and `frontend/`:
+
+- `backend/.env` (secrets, database credentials, and service URLs):
 ```env
+HOST="127.0.0.1"
+PORT=8000
+BACKEND_URL="http://127.0.0.1:8000"
+FRONTEND_URL="http://127.0.0.1:5173"
 GEMINI_API_KEY="your-gemini-api-key"
 MONGODB_URL="mongodb+srv://<username>:<password>@cluster0.mongodb.net/"
+```
+
+- `frontend/.env` (frontend and backend URLs only — no secrets):
+```env
+VITE_FRONTEND_URL="http://127.0.0.1:5173"
+FRONTEND_URL="http://127.0.0.1:5173"
+VITE_BACKEND_URL="http://127.0.0.1:8000"
+BACKEND_URL="http://127.0.0.1:8000"
 ```
 
 ### 3. Backend Setup
@@ -189,9 +203,11 @@ VidyaKosh/
 │   ├── lineage_engine.py       # DAG lineage graph & Temporal SLA watchdog
 │   ├── release_engine.py       # 4-Gate statutory release & QR NOC engine
 │   ├── seed.py                 # MongoDB synthetic evaluation dataset seeder
+│   ├── .env                      # Backend secrets, DB credentials, and URLs
 │   ├── requirements.txt        # Python backend dependencies
 │   └── static/                 # Sample certificates, uploads, and assets
 ├── frontend/
+│   ├── .env                      # Frontend and backend URLs
 │   ├── src/
 │   │   ├── components/         # GIGW 3.0 Government UI workbenches
 │   │   ├── services/api.ts     # Axios API client
@@ -201,7 +217,6 @@ VidyaKosh/
 │   ├── package.json            # Node.js dependencies
 │   ├── vite.config.ts          # Vite build configuration
 │   └── tailwind.config.js      # GIGW 3.0 government styling
-├── .env.example                # Sanitized environment template
 ├── .gitignore                  # Production git ignore configuration
 ├── ARCHITECTURE.md             # Technical architecture manual
 ├── LICENSE                     # MIT Open Source License

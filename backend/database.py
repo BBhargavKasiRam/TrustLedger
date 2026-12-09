@@ -194,16 +194,11 @@ class _PurePythonClient:
     def __getattr__(self, name: str) -> _PurePythonDatabase:
         return self[name]
 
-# Load environment configuration
+# Load environment configuration strictly from backend/.env
 _curr_dir = os.path.dirname(os.path.abspath(__file__))
 dotenv.load_dotenv(os.path.join(_curr_dir, ".env"))
-dotenv.load_dotenv(os.path.join(_curr_dir, "..", ".env"))
-dotenv.load_dotenv()
 
-MONGODB_URL = os.environ.get(
-    "MONGODB_URL",
-    "mongodb+srv://kasiram5473_db_user:fYFogOohovmKvoo7@cluster0.xjmr7ob.mongodb.net/"
-)
+MONGODB_URL = os.environ.get("MONGODB_URL", "")
 
 DB_NAME = "aicte_fdr_db"
 
